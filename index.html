@@ -22,28 +22,77 @@ const tree=new THREE.Group();tree.position.set(-3.5,.1,-3.1);scene.add(tree);con
 for(let i=0;i<27;i++){let a=i*2.4,r=.4+(i%5)*.2;let b=new THREE.Mesh(new THREE.IcosahedronGeometry(.68+(i%3)*.1,2),i%3?leaf:leaf2);b.position.set(Math.cos(a)*r,2.5+(i%5)*.27,Math.sin(a)*r);b.scale.set(1,.9,1);b.castShadow=true;tree.add(b)}
 for(let i=0;i<14;i++){let a=i*2.4;mesh(new THREE.DodecahedronGeometry(.25+(i%3)*.1),stone,[-3.5+Math.cos(a)*1.2,.18,-3.1+Math.sin(a)*1.05],[1,.55,1])}
 for(let i=0;i<14;i++){let b=new THREE.Mesh(new THREE.IcosahedronGeometry(.28,1),i%2?leaf:leaf2);b.position.set(-5.4+(i%7)*1.65,.27,i<7?-4.1:4.1);b.castShadow=true;scene.add(b)}
-// Danny is the approved grey tortoise: four legs, domed shell, head, eyes and tail.
-const d=new THREE.Group();scene.add(d);const grey=M('#a9aaa7',.82),light=M('#c1c1bd',.82),shell=M('#929591',.9),seam=M('#777c78',.95),eye=M('#e8e6df',.35),black=M('#303633',.25);
-function part(parent,g,m,p,s){let o=new THREE.Mesh(g,m);o.position.set(...p);o.scale.set(...s);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-part(d,new THREE.SphereGeometry(1,32,24),grey,[0,.46,0],[.9,.34,1.12]);
-part(d,new THREE.SphereGeometry(1,40,28),shell,[0,.79,-.08],[1.02,.72,1.14]);
-let rim2=new THREE.Mesh(new THREE.TorusGeometry(.89,.075,10,48),seam);rim2.rotation.x=Math.PI/2;rim2.position.set(0,.55,-.08);rim2.scale.set(1,1.25,1);d.add(rim2);
-// individual shell scutes, subtle and low contrast
-for(let ring=0;ring<2;ring++)for(let j=0;j<(ring?8:1);j++){let a=j/8*Math.PI*2,x=ring?Math.cos(a)*.48:0,z=-.08+(ring?Math.sin(a)*.52:0);let y=.79+.72*Math.sqrt(Math.max(.1,1-x*x-((z+.08)/1.14)**2));part(d,new THREE.SphereGeometry(1,18,14),ring?light:seam,[x,y-.025,z],[ring?.29:.34,.035,ring?.31:.36])}
-const legs=[];for(let sx of [-1,1])for(let sz of [-1,1]){let p=new THREE.Group();p.position.set(sx*.65,.4,sz*.72);d.add(p);part(p,new THREE.SphereGeometry(1,22,16),grey,[0,-.04,0],[.29,.36,.34]);for(let t=0;t<3;t++)part(p,new THREE.SphereGeometry(1,12,10),light,[(t-1)*.13,-.27,.13],[.09,.085,.13]);legs.push({p,sx,sz})}
-part(d,new THREE.SphereGeometry(1,24,18),grey,[0,.63,1.03],[.34,.3,.55]);
-const head=new THREE.Group();head.position.set(0,.78,1.38);d.add(head);part(head,new THREE.SphereGeometry(1,32,24),light,[0,0,.16],[.43,.38,.48]);
-for(let sx of [-1,1]){part(head,new THREE.SphereGeometry(1,24,18),eye,[sx*.245,.17,.43],[.16,.16,.13]);part(head,new THREE.SphereGeometry(1,18,14),black,[sx*.265,.15,.545],[.067,.075,.045]);part(head,new THREE.SphereGeometry(1,12,8),M('#fff',.2),[sx*.285,.18,.58],[.021,.023,.016]);const lid=part(head,new THREE.SphereGeometry(1,20,14),grey,[sx*.245,.255,.465],[.17,.095,.13]);lid.rotation.z=sx*-.08;const brow=part(head,new THREE.SphereGeometry(1,18,12),grey,[sx*.245,.315,.40],[.18,.07,.13]);brow.rotation.z=sx*-.12}
-const mouth=new THREE.Mesh(new THREE.TorusGeometry(.12,.018,6,20,Math.PI),seam);mouth.position.set(0,-.12,.55);mouth.rotation.z=Math.PI;head.add(mouth);
-part(d,new THREE.ConeGeometry(.12,.35,10),grey,[0,.42,-1.14],[.8,1,1]);
-const shadow=new THREE.Mesh(new THREE.CircleGeometry(.9,32),new THREE.MeshBasicMaterial({color:'#263322',transparent:true,opacity:.15}));shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.15,.78,1);shadow.position.y=.105;d.add(shadow);
-d.scale.setScalar(.58);d.position.set(-1.4,.02,1.2);
+// Danny: rebuild as one integrated, organic 3D tortoise model.
+const d=new THREE.Group();scene.add(d);
+const skin=M('#9b9e99',.88),skinLight=M('#b9bbb5',.82),skinShade=M('#777d77',.92);
+const shellMat=M('#858b83',.92),scuteMat=M('#a0a49a',.9),seamMat=M('#626a63',.96);
+const eyeWhite=M('#e9e7dd',.38),iris=M('#777d68',.32),pupil=M('#202720',.2),glint=M('#fffdf2',.15);
+function part(parent,g,m,p,s,rot){const o=new THREE.Mesh(g,m);o.position.set(...p);if(s)o.scale.set(...s);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const sphere=(parent,mat,pos,scale,detail=32)=>part(parent,new THREE.SphereGeometry(1,detail,24),mat,pos,scale);
+// soft lower body and neck
+sphere(d,skin,[0,.47,-.03],[.91,.37,1.08]);
+const neck=new THREE.Group();neck.position.set(0,.58,.73);d.add(neck);
+part(neck,new THREE.CylinderGeometry(.29,.38,.85,32,1),skin,[0,.02,.27],[1,1,1],[Math.PI/2,0,0]);
+sphere(neck,skin,[0,.02,.65],[.37,.32,.46]);
+// domed carapace: smooth upper hemisphere, broad and low rather than a stack of balls
+const shellGeo=new THREE.SphereGeometry(1,72,40,0,Math.PI*2,0,Math.PI/2);
+part(d,shellGeo,shellMat,[0,.64,-.13],[1.02,.78,1.18]);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(.91,.085,16,80),seamMat);
+rim.rotation.x=Math.PI/2;rim.position.set(0,.54,-.13);rim.scale.set(1,1.27,1);rim.castShadow=true;d.add(rim);
+// Raised polygonal scutes follow the curvature of the dome.
+function shellY(x,z){const q=1-(x/1.025)**2-((z+.13)/1.185)**2;return .645+.785*Math.sqrt(Math.max(.025,q))}
+function scute(cx,cz,rx,rz,phase=0){
+ const verts=[cx,shellY(cx,cz)+.018,cz],indices=[];
+ const count=6, ring=[];
+ for(let i=0;i<count;i++){const a=phase+i*Math.PI*2/count;const x=cx+Math.cos(a)*rx,z=cz+Math.sin(a)*rz;ring.push([x,shellY(x,z)+.018,z]);}
+ const positions=[...verts];for(const v of ring)positions.push(...v);
+ for(let i=0;i<count;i++)indices.push(0,1+i,1+(i+1)%count);
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const plate=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#a0a49a',roughness:.92,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));
+ plate.castShadow=true;plate.receiveShadow=true;d.add(plate);
+ const edgePts=ring.map(v=>new THREE.Vector3(v[0],v[1]-.012,v[2]));edgePts.push(edgePts[0]);
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts),new THREE.LineBasicMaterial({color:'#646b64',transparent:true,opacity:.8}));d.add(line);
+}
+scute(0,-.13,.34,.37,.0);
+for(let i=0;i<6;i++){const a=i*Math.PI/3;scute(Math.cos(a)*.56,-.13+Math.sin(a)*.67,.30,.34,Math.PI/6)}
+// Fine marginal shell plates around the rim.
+for(let i=0;i<14;i++){const a=i*Math.PI*2/14,x=Math.cos(a)*.88,z=-.13+Math.sin(a)*1.02;const y=.57;const plate=part(d,new THREE.SphereGeometry(1,16,10),scuteMat,[x,y,z],[.16,.12,.22]);plate.rotation.y=-a;}
+// Four articulated, weight-bearing legs with rounded feet and small claws.
+const legs=[];
+for(const sx of [-1,1])for(const sz of [-1,1]){
+ const hip=new THREE.Group();hip.position.set(sx*.66,.43,sz*.70);d.add(hip);
+ part(hip,new THREE.CapsuleGeometry(.205,.30,6,12),skin,[0,-.12,0],[1,1,.95],[sz*.18,0,sx*.16]);
+ sphere(hip,skin,[0,-.30,.075],[.255,.145,.31]);
+ for(let c=-1;c<=1;c++)part(hip,new THREE.ConeGeometry(.045,.12,10),skinLight,[c*.13,-.365,.30],[1,1,1],[Math.PI/2,0,0]);
+ legs.push({hip,sx,sz});
+}
+// Head has a tapered neck connection, broad cheeks, visible nostrils and heavy eyelids.
+const head=new THREE.Group();head.position.set(0,.72,1.40);d.add(head);
+sphere(head,skinLight,[0,0,.12],[.405,.355,.50],40);
+sphere(head,skinLight,[0,-.13,.40],[.34,.235,.30],32);
+for(const sx of [-1,1]){
+ sphere(head,eyeWhite,[sx*.225,.155,.405],[.145,.145,.105],28);
+ sphere(head,iris,[sx*.235,.145,.492],[.083,.09,.052],24);
+ sphere(head,pupil,[sx*.24,.14,.529],[.046,.059,.028],20);
+ sphere(head,glint,[sx*.258,.17,.55],[.018,.021,.012],12);
+ const lid=sphere(head,skin,[sx*.225,.235,.423],[.158,.095,.118],28);lid.rotation.z=-sx*.08;
+ const brow=sphere(head,skin,[sx*.225,.285,.385],[.18,.067,.13],24);brow.rotation.z=-sx*.10;
+ sphere(head,skinShade,[sx*.105,-.015,.66],[.027,.021,.018],12);
+}
+// Short downturned mouth, softly modelled rather than a floating graphic.
+const mouthCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(-.13,-.205,.635),new THREE.Vector3(0,-.255,.67),new THREE.Vector3(.13,-.205,.635));
+const mouth=new THREE.Mesh(new THREE.TubeGeometry(mouthCurve,18,.012,8,false),skinShade);head.add(mouth);
+const tail=part(d,new THREE.ConeGeometry(.16,.42,20),skin,[0,.40,-1.12],[.85,1,1],[Math.PI/2,0,0]);
+// Ground contact shadow only; no sprite, card, plane or square around Danny.
+const contact=new THREE.Mesh(new THREE.CircleGeometry(.72,48),new THREE.MeshBasicMaterial({color:'#263322',transparent:true,opacity:.12,depthWrite:false}));
+contact.rotation.x=-Math.PI/2;contact.scale.set(1.32,.88,1);contact.position.y=.105;d.add(contact);
+d.scale.setScalar(.57);d.position.set(-1.4,.02,1.2);
 let target=new THREE.Vector3(-1.4,0,1.2),mode='walk',until=0,gait=0,wide=true;const activity=document.querySelector('#activity'),thought=document.querySelector('#thought');
 const actions=[['Wandering along the path','He is taking a slow look around his garden.'],['Investigating a stone','Something caught his eye. He has stopped to inspect it.'],['Taking a breather','He has found a comfortable place to rest.'],['Looking around','He is watching the leaves move in the breeze.'],['Heading to the pond','He seems curious about the water today.']];
 function decide(now){let n=Math.floor(Math.random()*actions.length);activity.textContent=actions[n][0];thought.textContent=actions[n][1];mode=n===2?'rest':n===3?'look':'walk';until=now+(n===2?6500:n===3?4200:7000+Math.random()*5000);if(mode==='walk'){let spots=[[-4,1.5],[-2.4,3],[1.4,2.7],[3.8,1.5],[4,3.4],[1.7,-2.8],[-1.5,-2.2],[-4.5,-1]];let p=spots[Math.floor(Math.random()*spots.length)];target.set(p[0],0,p[1])}}
 let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.05);last=now;if(now>until)decide(now);let dx=target.x-d.position.x,dz=target.z-d.position.z,dist=Math.hypot(dx,dz);
-if(mode==='walk'&&dist>.12){d.position.x+=dx/dist*.47*dt;d.position.z+=dz/dist*.47*dt;let a=Math.atan2(dx,dz),da=Math.atan2(Math.sin(a-d.rotation.y),Math.cos(a-d.rotation.y));d.rotation.y+=da*Math.min(1,dt*3.2);gait+=dt*5;d.position.y=.02+Math.abs(Math.sin(gait*2))*.022;legs.forEach(l=>{let phase=gait+(l.sx===l.sz?0:Math.PI);l.p.rotation.x=Math.sin(phase)*.42;l.p.rotation.z=Math.cos(phase)*.035})}else{d.position.y=.02+Math.sin(now*.0014)*.007;legs.forEach(l=>l.p.rotation.x*=.92)}
-head.rotation.x=Math.sin(now*(mode==='rest'?.0007:.001))* (mode==='rest'?.025:.045);head.rotation.y=Math.sin(now*.00043)*.12;d.rotation.z=mode==='rest'?Math.sin(now*.0008)*.012:Math.sin(now*.0013)*.006;tree.rotation.z=Math.sin(now*.00045)*.012;controls.update();renderer.render(scene,camera)}
+if(mode==='walk'&&dist>.12){d.position.x+=dx/dist*.47*dt;d.position.z+=dz/dist*.47*dt;let a=Math.atan2(dx,dz),da=Math.atan2(Math.sin(a-d.rotation.y),Math.cos(a-d.rotation.y));d.rotation.y+=da*Math.min(1,dt*3.2);gait+=dt*5;d.position.y=.02+Math.abs(Math.sin(gait*2))*.022;legs.forEach(l=>{let phase=gait+(l.sx===l.sz?0:Math.PI);l.hip.rotation.x=Math.sin(phase)*.27;l.hip.rotation.z=l.sx*Math.cos(phase)*.025})}else{d.position.y=.02+Math.sin(now*.0014)*.007;legs.forEach(l=>{l.hip.rotation.x*=.92;l.hip.rotation.z*=.92})}
+head.rotation.x=Math.sin(now*(mode==='rest'?.0007:.001))* (mode==='rest'?.025:.045);head.rotation.y=Math.sin(now*.00043)*.12;neck.rotation.y=Math.sin(now*.00036)*.035;d.rotation.z=mode==='rest'?Math.sin(now*.0008)*.012:Math.sin(now*.0013)*.006;tree.rotation.z=Math.sin(now*.00045)*.012;controls.update();renderer.render(scene,camera)}
 decide(performance.now());requestAnimationFrame(animate);
 document.querySelector('#view').onclick=()=>{wide=!wide;camera.position.set(...(wide?[13,11,15]:[8,6,10]));controls.target.set(0,.5,0);document.querySelector('#view').textContent=wide?'Closer view':'Wide view'};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
