@@ -38,8 +38,8 @@ sphere(neck,skin,[0,.02,.65],[.37,.32,.46]);
 // domed carapace: smooth upper hemisphere, broad and low rather than a stack of balls
 const shellGeo=new THREE.SphereGeometry(1,72,40,0,Math.PI*2,0,Math.PI/2);
 part(d,shellGeo,shellMat,[0,.64,-.13],[1.02,.78,1.18]);
-const rim=new THREE.Mesh(new THREE.TorusGeometry(.91,.085,16,80),seamMat);
-rim.rotation.x=Math.PI/2;rim.position.set(0,.54,-.13);rim.scale.set(1,1.27,1);rim.castShadow=true;d.add(rim);
+const shellRim=new THREE.Mesh(new THREE.TorusGeometry(.91,.085,16,80),seamMat);
+shellRim.rotation.x=Math.PI/2;shellRim.position.set(0,.54,-.13);shellRim.scale.set(1,1.27,1);shellRim.castShadow=true;d.add(shellRim);
 // Raised polygonal scutes follow the curvature of the dome.
 function shellY(x,z){const q=1-(x/1.025)**2-((z+.13)/1.185)**2;return .645+.785*Math.sqrt(Math.max(.025,q))}
 function scute(cx,cz,rx,rz,phase=0){
