@@ -52,7 +52,10 @@ const activities=[
 const $=id=>document.getElementById(id);
 function fresh(){return {activity:activities[1],mood:'Grumpy',energy:65,curiosity:48,comfort:60,memories:[],history:[],last:Date.now(),decisions:0,likes:{tree:1,pond:0,rocks:0,path:0,grass:1},thoughts:[{when:Date.now(),text:'“I suppose this is where I live, then.”',stage:'Quiet observations'}],needs:{comfort:35,shelter:20,storage:10},needHistory:[{when:Date.now(),text:'Danny’s starting needs were recorded.'}],projects:[],currentProject:null,completedBuilds:[]}}
 let state;
-try{state=JSON.parse(localStorage.getItem(STORE)||sessionStorage.getItem(STORE))||fresh()}catch(e){state=fresh()}
+let savedState=null;
+try{savedState=localStorage.getItem(STORE)}catch(e){}
+if(!savedState){try{savedState=sessionStorage.getItem(STORE)}catch(e){}}
+try{state=JSON.parse(savedState)||fresh()}catch(e){state=fresh()}
 // Restore the earlier v2 browser data instead of starting with empty panels.
 // The old build called the activity list `activityHistory` and stored memories separately.
 let legacy=null;
