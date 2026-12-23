@@ -328,7 +328,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
  let w=1,h=1;
  function resize(){const b=sceneEl.getBoundingClientRect();w=Math.max(1,b.width);h=Math.max(1,b.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  new ResizeObserver(resize).observe(sceneEl);resize();
- root.scale.setScalar(.52);
+ root.scale.setScalar(.24);
  const clock=new THREE.Clock();
  let target=new THREE.Vector3(.8,0,.25),pauseUntil=0,lastMove=0;
  function chooseTarget(now){
