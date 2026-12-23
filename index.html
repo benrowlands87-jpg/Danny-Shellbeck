@@ -52,7 +52,7 @@ const activities=[
 const $=id=>document.getElementById(id);
 function fresh(){return {activity:activities[1],mood:'Grumpy',energy:65,curiosity:48,comfort:60,memories:[],history:[],last:Date.now(),decisions:0,likes:{tree:1,pond:0,rocks:0,path:0,grass:1},thoughts:[{when:Date.now(),text:'“I suppose this is where I live, then.”',stage:'Quiet observations'}],needs:{comfort:35,shelter:20,storage:10},needHistory:[{when:Date.now(),text:'Danny’s starting needs were recorded.'}],projects:[],currentProject:null,completedBuilds:[]}}
 let state;
-try{state=JSON.parse(localStorage.getItem(STORE))||fresh()}catch(e){state=fresh()}
+try{state=JSON.parse(localStorage.getItem(STORE)||sessionStorage.getItem(STORE))||fresh()}catch(e){state=fresh()}
 // Restore the earlier v2 browser data instead of starting with empty panels.
 // The old build called the activity list `activityHistory` and stored memories separately.
 let legacy=null;
@@ -62,6 +62,13 @@ const asEntries=(items)=>Array.isArray(items)?items.map((item,i)=>{
  if(item&&typeof item==='object')return {when:Number(item.when)||Date.now()-i,text:String(item.text??item.name??item.activity??'')};
  return null;
 }).filter(x=>x&&x.text):[];
+if(!state||typeof state!=='object'||Array.isArray(state))state=fresh();
+if(!state.activity||typeof state.activity!=='object')state.activity=activities[1];
+if(!state.likes||typeof state.likes!=='object')state.likes={tree:1,pond:0,rocks:0,path:0,grass:1};
+if(!Number.isFinite(Number(state.energy)))state.energy=65;
+if(!Number.isFinite(Number(state.curiosity)))state.curiosity=48;
+if(!state.mood)state.mood='Grumpy';
+if(!Number.isFinite(Number(state.last)))state.last=Date.now();
 if(!Array.isArray(state.thoughts))state.thoughts=[];
 if(!Array.isArray(state.memories))state.memories=[];
 if(!Array.isArray(state.history))state.history=[];
@@ -79,7 +86,7 @@ if(legacy){
 if(!state.needHistory.length)state.needHistory.push({when:Date.now(),text:'Danny’s needs are now being tracked.'});
 if(!state.thoughts.length)state.thoughts.push({when:Date.now(),text:state.activity?.thought||'“I suppose this is where I live, then.”',stage:'Quiet observations'});
 state.decisions=Number(state.decisions)||0;
-function save(){state.last=Date.now();try{localStorage.setItem(STORE,JSON.stringify(state))}catch(e){/* Keep the current session working if storage is unavailable. */}}
+function save(){state.last=Date.now();try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch(ignore){/* Keep the current session working if browser storage is blocked. */}}}
 // Persist the merged state so the recovered history remains available on later visits.
 save();
 function stageName(){
@@ -159,7 +166,7 @@ function updateNeeds(chosen){
  state.needHistory=state.needHistory.slice(0,100);
 }
 function considerBuilding(){
- if(!state.currentProject && state.decisions>=16){
+ if(!state.currentProject && state.decisions>=4){
   const idea=buildIdeas.find(x=>!state.completedBuilds.includes(x.name));
   if(idea){state.currentProject={...idea,progress:0,started:Date.now()};state.needHistory.unshift({when:Date.now(),text:'Danny recognised a need for '+idea.name.toLowerCase()+' and decided to work towards it.'});state.history.unshift({when:Date.now(),text:'Danny decided he needed '+idea.name.toLowerCase()+'. '+idea.reason});state.thoughts.unshift({when:Date.now(),text:'“I keep wishing I had '+idea.name.toLowerCase()+'. Perhaps I could try making one myself.”',stage:'Turning a need into an idea'});}
  }
@@ -249,7 +256,7 @@ $('send').onclick=()=>{
 };
 function toggleDrawer(which){
  const ids=['memories','history','thoughts','needs'];
- ids.forEach(id=>{const panel=$(id+'-panel'),button=$(id+'-toggle'),open=id===which&&!panel.classList.contains('show');panel.classList.toggle('show',open);button.setAttribute('aria-expanded',String(open));});
+ ids.forEach(id=>{const panel=$(id+'-panel'),button=$(id+'-toggle');if(!panel||!button)return;const open=id===which&&!panel.classList.contains('show');panel.classList.toggle('show',open);button.setAttribute('aria-expanded',String(open));});
 }
 $('memories-toggle').onclick=()=>toggleDrawer('memories');
 $('history-toggle').onclick=()=>toggleDrawer('history');
