@@ -328,16 +328,33 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
  let w=1,h=1;
  function resize(){const b=sceneEl.getBoundingClientRect();w=Math.max(1,b.width);h=Math.max(1,b.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
  new ResizeObserver(resize).observe(sceneEl);resize();
+ root.scale.setScalar(.52);
  const clock=new THREE.Clock();
- function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();
-  // Slow, continuous garden traverse. Root turns at the ends rather than sliding sideways.
-  const p=(t%22)/22,goingBack=p>.5,u=goingBack?(1-p)*2:p*2;
-  root.position.set(-2.45+u*4.9,.035+Math.abs(Math.sin(t*3.1))*.025,Math.sin(t*.42)*.18);
-  root.rotation.y=goingBack?Math.PI:0;
-  const moving=true;const stride=t*5.2;
-  root.position.y+=moving?Math.abs(Math.sin(stride*2))*.035:0;
-  legs.forEach(l=>{l.pivot.rotation.x=Math.sin(stride+l.phase)*.34;l.pivot.rotation.z=Math.cos(stride+l.phase)*.07;});
-  headGroup.rotation.x=Math.sin(t*1.05)*.035;headGroup.rotation.y=Math.sin(t*.63)*.07;
+ let target=new THREE.Vector3(.8,0,.25),pauseUntil=0,lastMove=0;
+ function chooseTarget(now){
+  target.set(THREE.MathUtils.randFloat(-2.05,2.05),0,THREE.MathUtils.randFloat(-.72,.72));
+  pauseUntil=now+THREE.MathUtils.randFloat(1.2,3.2);
+ }
+ chooseTarget(0);
+ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  const dx=target.x-root.position.x,dz=target.z-root.position.z;
+  const distance=Math.hypot(dx,dz);
+  const moving=distance>.11&&t>pauseUntil;
+  if(!moving&&distance<=.11&&t>pauseUntil)chooseTarget(t);
+  if(moving){
+   const desired=Math.atan2(dx,dz);
+   let turn=((desired-root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+   root.rotation.y+=turn*Math.min(1,dt*3.8);
+   const step=Math.min(distance,.48*dt);
+   root.position.x+=dx/distance*step;
+   root.position.z+=dz/distance*step;
+  }
+  const stride=t*5.1;
+  const gait=moving?1:0;
+  root.position.y=.025+(moving?Math.abs(Math.sin(stride*2))*.022:Math.sin(t*1.1)*.006);
+  legs.forEach(l=>{l.pivot.rotation.x=Math.sin(stride+l.phase)*.34*gait;l.pivot.rotation.z=Math.cos(stride+l.phase)*.055*gait;});
+  headGroup.rotation.x=Math.sin(t*.9)*.035;
+  headGroup.rotation.y=Math.sin(t*.7)*.12+(moving?Math.sin(stride*.22)*.025:0);
   renderer.render(world,camera);
  }
  animate();
