@@ -89,7 +89,7 @@ if(legacy){
 if(!state.needHistory.length)state.needHistory.push({when:Date.now(),text:'Danny’s needs are now being tracked.'});
 if(!state.thoughts.length)state.thoughts.push({when:Date.now(),text:state.activity?.thought||'“I suppose this is where I live, then.”',stage:'Quiet observations'});
 state.decisions=Number(state.decisions)||0;
-function save(){state.last=Date.now();try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){try{sessionStorage.setItem(STORE,JSON.stringify(state));}catch(ignore){/* Keep the current session working if browser storage is blocked. */}}}
+function save(){state.last=Date.now();const payload=JSON.stringify(state);let stored=false;try{localStorage.setItem(STORE,payload);stored=true;}catch(e){}if(!stored){try{sessionStorage.setItem(STORE,payload);}catch(ignore){/* Keep the current session working if browser storage is blocked. */}}}
 // Persist the merged state so the recovered history remains available on later visits.
 save();
 function stageName(){
@@ -336,6 +336,39 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
   obstacles.push({x,z,r:Math.max(sx,sz)+.29,mesh:rock});
  }
  addRock(-1.25,-.32,.23,.28,.18);addRock(.95,.36,.27,.23,.2);addRock(.15,-.62,.19,.24,.15);
+ // Completed projects become real, persistent objects in Danny's garden.
+ const builtObjects=new Map();
+ const wood=new THREE.MeshStandardMaterial({color:0x806044,roughness:.92});
+ const woodLight=new THREE.MeshStandardMaterial({color:0xa47b50,roughness:.9});
+ const darkWood=new THREE.MeshStandardMaterial({color:0x60452f,roughness:1});
+ function plank(parent,mat,x,y,z,sx,sy,sz){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);parent.add(m);return m;}
+ function addCompletedProject(name){
+  if(builtObjects.has(name))return;
+  const g=new THREE.Group();
+  if(name==='A small wooden seat'){
+   plank(g,woodLight,0,.34,0,.82,.11,.34);
+   for(const x of [-.31,.31]){plank(g,wood,x,.17,0,.09,.34,.29);plank(g,darkWood,x,.39,-.23,.09,.48,.08);}
+   plank(g,woodLight,0,.58,-.23,.78,.1,.09);
+  }else if(name==='A simple shelter'){
+   plank(g,wood,0,.08,0,.95,.12,.78);
+   for(const x of [-.39,.39])for(const z of [-.29,.29])plank(g,darkWood,x,.48,z,.075,.82,.075);
+   const roof=plank(g,woodLight,0,.94,0,1.08,.12,.96);roof.rotation.z=-.06;
+   plank(g,wood,0,.73,-.35,.76,.08,.07);
+  }else if(name==='A storage box'){
+   plank(g,wood,0,.2,0,.62,.38,.48);
+   plank(g,woodLight,0,.43,0,.68,.09,.53);
+   for(const x of [-.23,.23])plank(g,darkWood,x,.2,.25,.035,.28,.025);
+  }else return;
+  g.position.set(-1.55+builtObjects.size*.72,.02,-.78);
+  g.scale.setScalar(.72);world.add(g);builtObjects.set(name,g);
+ }
+ function syncCompletedProjects(){
+  try{
+   const saved=JSON.parse(localStorage.getItem('danny-shellbeck-state-v3')||'null');
+   if(saved&&Array.isArray(saved.completedBuilds))saved.completedBuilds.forEach(addCompletedProject);
+  }catch(e){}
+ }
+ syncCompletedProjects();setInterval(syncCompletedProjects,1800);
  // A ground plane receives taps/clicks. Clicking the garden gives Danny a destination;
  // clicking a rock asks him to approach it and investigate.
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.5),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
