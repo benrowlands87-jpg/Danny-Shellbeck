@@ -388,6 +388,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
   let dx=destination.x-root.position.x,dz=destination.z-root.position.z,distance=Math.hypot(dx,dz);
   let moving=hasDestination&&distance>.09&&t>pauseUntil;
   if(hasDestination&&distance<=.09){hasDestination=false;pauseUntil=t+THREE.MathUtils.randFloat(1.2,3.1);lookAtUntil=t+1.2;}
+  // Keep Danny exploring after every arrival. Previously he reached his first
+  // destination, cleared hasDestination, and never selected another one.
+  if(!hasDestination&&t>pauseUntil){chooseTarget(t);dx=destination.x-root.position.x;dz=destination.z-root.position.z;distance=Math.hypot(dx,dz);moving=distance>.09&&t>pauseUntil;}
   if(moving){
    const dir=avoidObstacles(dx,dz);dx=dir.x;dz=dir.z;
    const desired=Math.atan2(dx,dz);let turn=((desired-root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
