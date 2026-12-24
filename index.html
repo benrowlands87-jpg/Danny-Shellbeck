@@ -396,14 +396,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(5.4,4.8),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
  ground.rotation.x=-Math.PI/2;ground.position.set(0,-.025,-.85);world.add(ground);
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
- let destination=new THREE.Vector3(.8,0,.25),hasDestination=true,interaction=null;
+ let destination=new THREE.Vector3(.8,0,.25),hasDestination=true,interaction=null,exitViaGate=false;
  canvas.style.pointerEvents='auto';canvas.style.touchAction='manipulation';
  canvas.addEventListener('pointerdown',e=>{
   const b=canvas.getBoundingClientRect();pointer.x=((e.clientX-b.left)/b.width)*2-1;pointer.y=-((e.clientY-b.top)/b.height)*2+1;
   raycaster.setFromCamera(pointer,camera);
   const rockHits=raycaster.intersectObjects(obstacles.map(o=>o.mesh),false);
   if(rockHits.length){const o=obstacles.find(v=>v.mesh===rockHits[0].object);interaction=o;const a=Math.atan2(root.position.x-o.x,root.position.z-o.z);destination.set(o.x+Math.sin(a)*.62,0,o.z+Math.cos(a)*.62);hasDestination=true;return;}
-  const hits=raycaster.intersectObject(ground,false);if(hits.length){const p=hits[0].point;destination.set(THREE.MathUtils.clamp(p.x,-2.05,2.05),0,THREE.MathUtils.clamp(p.z,-3.35,.82));hasDestination=true;interaction=null;}
+  const hits=raycaster.intersectObject(ground,false);if(hits.length){const p=hits[0].point;destination.set(THREE.MathUtils.clamp(p.x,-2.05,2.05),0,THREE.MathUtils.clamp(p.z,-3.35,.82));exitViaGate=destination.z< -1.35&&root.position.z> -1.3;hasDestination=true;interaction=null;}
  });
  let w=1,h=1;
  function resize(){const b=sceneEl.getBoundingClientRect();w=Math.max(1,b.width);h=Math.max(1,b.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -428,12 +428,17 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
  }
  function animate(){
   requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
-  let dx=destination.x-root.position.x,dz=destination.z-root.position.z,distance=Math.hypot(dx,dz);
+  let navX=destination.x,navZ=destination.z;
+  // A deliberate tap in the meadow first guides Danny through the real gap
+  // in the rear fence, then continues to the selected point beyond it.
+  if(exitViaGate){navX=0;navZ=-1.52;if(root.position.z< -1.43)exitViaGate=false;}
+  if(!exitViaGate){navX=destination.x;navZ=destination.z;}
+  let dx=navX-root.position.x,dz=navZ-root.position.z,distance=Math.hypot(dx,dz);
   let moving=hasDestination&&distance>.09&&t>pauseUntil;
   if(hasDestination&&distance<=.09){hasDestination=false;pauseUntil=t+THREE.MathUtils.randFloat(1.2,3.1);lookAtUntil=t+1.2;}
   // Keep Danny exploring after every arrival. Previously he reached his first
   // destination, cleared hasDestination, and never selected another one.
-  if(!hasDestination&&t>pauseUntil){chooseTarget(t);dx=destination.x-root.position.x;dz=destination.z-root.position.z;distance=Math.hypot(dx,dz);moving=distance>.09&&t>pauseUntil;}
+  if(!hasDestination&&t>pauseUntil){chooseTarget(t);navX=destination.x;navZ=destination.z;dx=navX-root.position.x;dz=navZ-root.position.z;distance=Math.hypot(dx,dz);moving=distance>.09&&t>pauseUntil;}
   if(moving){
    const dir=avoidObstacles(dx,dz);dx=dir.x;dz=dir.z;
    const desired=Math.atan2(dx,dz);let turn=((desired-root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
