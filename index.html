@@ -389,10 +389,40 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
   g.position.set(-1.55+builtObjects.size*.72,.02,-.78);
   g.scale.setScalar(.72);world.add(g);builtObjects.set(name,g);
  }
+ // Show Danny's current work as a physical, progressively assembled object.
+ // The worksite is rebuilt from saved progress so it survives a refresh.
+ let worksite=null,worksiteKey='';
+ function syncWorksite(project){
+  if(!project||!project.name){if(worksite){world.remove(worksite);worksite=null;worksiteKey='';}return;}
+  const progress=Math.max(0,Math.min(100,Number(project.progress)||0));
+  const key=project.name+':'+Math.floor(progress/10);
+  if(key===worksiteKey)return;
+  if(worksite)world.remove(worksite);
+  worksite=new THREE.Group();worksiteKey=key;
+  const pieces=Math.max(1,Math.ceil(progress/10));
+  // A visible pile of gathered timber grows into the outline of the chosen project.
+  const px=1.22,pz=.28;
+  for(let i=0;i<pieces;i++){
+   const row=Math.floor(i/3),col=i%3;
+   const x=px+(col-1)*.2,y=.075+row*.105,z=pz+(i%2)*.12;
+   const piece=plank(worksite,i%2?wood:woodLight,x,y,z,.34,.065,.075);
+   piece.rotation.y=(i%2)*.16;
+  }
+  if(progress>=30)for(const x of [-.23,.23]){
+   const post=plank(worksite,darkWood,px+x,.28,pz-.12,.065,.42,.065);
+   post.visible=progress>=30;
+  }
+  if(progress>=70){
+   const top=plank(worksite,woodLight,px,.52,pz-.12,.62,.07,.32);
+   top.rotation.z=-.04;
+  }
+  worksite.position.set(0,0,0);world.add(worksite);
+ }
  function syncCompletedProjects(){
   try{
    const saved=JSON.parse(localStorage.getItem('danny-shellbeck-state-v3')||'null');
    if(saved&&Array.isArray(saved.completedBuilds))saved.completedBuilds.forEach(addCompletedProject);
+   syncWorksite(saved&&saved.currentProject);
   }catch(e){}
  }
  syncCompletedProjects();setInterval(syncCompletedProjects,1800);
