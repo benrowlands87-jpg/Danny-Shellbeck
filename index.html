@@ -61,10 +61,12 @@ if(legacy){
 }
 if(!state.needHistory.length)state.needHistory.push({when:Date.now(),text:'Danny’s needs are now being tracked.'});
 if(!state.thoughts.length)state.thoughts.push({when:Date.now(),text:state.activity?.thought||'“I suppose this is where I live, then.”',stage:'Quiet observations'});
+// Give each record view a genuine starting entry; never leave the controls pointing at an empty panel on a fresh visit.
+if(!state.history.length)state.history.push({when:Date.now(),text:'Danny began exploring his garden: '+(state.activity?.name||'settling into his surroundings')+'.'});
+if(!state.memories.length)state.memories.push({when:Date.now(),text:'Danny’s first recorded moment: '+(state.activity?.name||'settling into his surroundings')+'.'});
 state.decisions=Number(state.decisions)||0;
 function save(){state.last=Date.now();const payload=JSON.stringify(state);let stored=false;try{localStorage.setItem(STORE,payload);stored=true;}catch(e){}if(!stored){try{sessionStorage.setItem(STORE,payload);}catch(ignore){/* Keep the current session working if browser storage is blocked. */}}}
-// Persist the merged state so the recovered history remains available on later visits.
-save();
+// Do not overwrite state.last before catchUp(); it is needed to restore elapsed simulated time on return.
 function stageName(){
  if(state.decisions<4)return 'Quiet observations';
  if(state.decisions<9)return 'Getting to know the garden';
@@ -233,8 +235,10 @@ document.querySelectorAll('.quick-nav [data-record]').forEach(button=>{
   window.dannyRecordFilter=button.dataset.record;
   document.querySelectorAll('.quick-nav [data-record]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
   const details=document.querySelector('.activity-history');
-  if(details)details.open=true;
+  if(details){details.open=true;}
   render();
+  // Safari/iPhone may open a details panel below the tapped navigation; bring its real records into view.
+  details?.scrollIntoView({behavior:'smooth',block:'nearest'});
  });
 });
 document.querySelector('.activity-history summary')?.addEventListener('click',()=>{
@@ -242,6 +246,8 @@ document.querySelector('.activity-history summary')?.addEventListener('click',()
  document.querySelectorAll('.quick-nav [data-record]').forEach(b=>b.setAttribute('aria-pressed','false'));
 });
 catchUp();
+// Persist migrated and newly seeded records after elapsed-time recovery has run.
+save();
 setInterval(choose,45000);
 
 </script>
