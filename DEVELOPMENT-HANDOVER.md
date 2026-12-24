@@ -47,16 +47,16 @@ Updated: 24 December 2026
 - The simulation has project ideas for a small wooden seat, a simple shelter and a storage box.
 - Progress is advanced as Danny makes decisions.
 - Completed projects are persisted in local state and reconstructed as 3D objects when the scene loads.
+- A visible 3D worksite now grows in stages from the saved current-project progress; it is reconstructed after refresh and cleared when no project is active.
 - The current project panel shows status and progress.
 
 ## Latest committed change
-Commit: `c1f9622cf60e5c3d22bb5b2554e50fdef8ba662b`
+Commit: `1584fda1a65ae8fce372cf3f3ce476c719631570`
 
 Changes:
-1. Added first-entry records for Actions and Memories only when those lists are empty.
-2. Kept the four existing controls and single shared history panel.
-3. Made category navigation open and scroll the shared history panel into view.
-4. Corrected startup save ordering so elapsed-time recovery can read the previous `last` timestamp before it is updated.
+1. Added a persistent 3D worksite that grows through visible stages as the current saved project progresses.
+2. Reconstructs the worksite from `currentProject` after refresh and removes it when no project is active.
+3. Preserves completed-project reconstruction and the existing records/history interface.
 
 ## Outstanding work — do not treat as completed
 1. Open the live site on iPhone Safari and verify all four record controls, record contents, persistence after refresh, and scrolling.
