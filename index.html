@@ -145,7 +145,12 @@ function updateNeeds(chosen){
 }
 function considerBuilding(){
  if(!state.currentProject){
-  const idea=buildIdeas.find(x=>!state.completedBuilds.includes(x.name));
+  // Choose what to build from the need Danny currently feels most strongly,
+  // rather than always starting the first item in a fixed list.
+  const availableIdeas=buildIdeas.filter(x=>!state.completedBuilds.includes(x.name));
+  const idea=availableIdeas.sort((a,b)=>
+   (Number(state.needs?.[b.need])||0)-(Number(state.needs?.[a.need])||0)
+  )[0];
   if(idea){state.currentProject={...idea,progress:0,started:Date.now()};state.needHistory.unshift({when:Date.now(),text:'Danny recognised a need for '+idea.name.toLowerCase()+' and decided to work towards it.'});state.history.unshift({when:Date.now(),text:'Danny decided he needed '+idea.name.toLowerCase()+'. '+idea.reason});state.thoughts.unshift({when:Date.now(),text:'“I keep wishing I had '+idea.name.toLowerCase()+'. Perhaps I could try making one myself.”',stage:'Turning a need into an idea'});}
  }
  if(state.currentProject){
