@@ -93,10 +93,10 @@ function save(){state.last=Date.now();const payload=JSON.stringify(state);let st
 // Persist the merged state so the recovered history remains available on later visits.
 save();
 function stageName(){
- if(state.decisions<5)return 'Quiet observations';
- if(state.decisions<12)return 'Getting to know the garden';
- if(state.decisions<20)return 'Beginning to wonder';
- if(state.decisions<32)return 'Developing self-awareness';
+ if(state.decisions<4)return 'Quiet observations';
+ if(state.decisions<9)return 'Getting to know the garden';
+ if(state.decisions<15)return 'Beginning to wonder';
+ if(state.decisions<24)return 'Developing self-awareness';
  return 'Existential questions';
 }
 const reflections={
@@ -169,7 +169,7 @@ function updateNeeds(chosen){
  state.needHistory=state.needHistory.slice(0,100);
 }
 function considerBuilding(){
- if(!state.currentProject && state.decisions>=2){
+ if(!state.currentProject){
   const idea=buildIdeas.find(x=>!state.completedBuilds.includes(x.name));
   if(idea){state.currentProject={...idea,progress:0,started:Date.now()};state.needHistory.unshift({when:Date.now(),text:'Danny recognised a need for '+idea.name.toLowerCase()+' and decided to work towards it.'});state.history.unshift({when:Date.now(),text:'Danny decided he needed '+idea.name.toLowerCase()+'. '+idea.reason});state.thoughts.unshift({when:Date.now(),text:'“I keep wishing I had '+idea.name.toLowerCase()+'. Perhaps I could try making one myself.”',stage:'Turning a need into an idea'});}
  }
@@ -243,7 +243,7 @@ function choose(){
 }
 function catchUp(){
  const elapsed=Math.max(0,Date.now()-(state.last||Date.now()));
- const steps=Math.min(24,Math.floor(elapsed/720000));
+ const steps=Math.min(96,Math.floor(elapsed/45000));
  for(let i=0;i<steps;i++)choose();
  if(!steps)render();
 }
@@ -259,16 +259,20 @@ $('send').onclick=()=>{
 };
 function toggleDrawer(which){
  const ids=['memories','history','thoughts','needs'];
- ids.forEach(id=>{const panel=$(id+'-panel'),button=$(id+'-toggle');if(!panel||!button)return;const open=id===which&&!panel.classList.contains('show');panel.classList.toggle('show',open);button.setAttribute('aria-expanded',String(open));});
+ ids.forEach(id=>{
+  const panel=$(id+'-panel');
+  const open=id===which&&panel&&!panel.classList.contains('show');
+  if(panel)panel.classList.toggle('show',!!open);
+  [$(id+'-toggle'),$(id+'-quick')].forEach(button=>{if(button)button.setAttribute('aria-expanded',String(!!open));});
+ });
 }
-$('memories-toggle').onclick=()=>toggleDrawer('memories');
-$('history-toggle').onclick=()=>toggleDrawer('history');
-$('thoughts-toggle').onclick=()=>toggleDrawer('thoughts');
-$('needs-toggle').onclick=()=>toggleDrawer('needs');
-$('memories-quick').onclick=()=>toggleDrawer('memories');
-$('history-quick').onclick=()=>toggleDrawer('history');
-$('thoughts-quick').onclick=()=>toggleDrawer('thoughts');
-$('needs-quick').onclick=()=>toggleDrawer('needs');
+// One delegated handler keeps the record controls reliable in Safari and touch browsers.
+document.addEventListener('click',event=>{
+ const button=event.target.closest&&event.target.closest('[id$="-toggle"],[id$="-quick"]');
+ if(!button)return;
+ const id=button.id.replace(/-(toggle|quick)$/,'');
+ if(['memories','history','thoughts','needs'].includes(id)){event.preventDefault();toggleDrawer(id);}
+});
 catchUp();
 setInterval(choose,45000);
 
