@@ -412,8 +412,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
  const clock=new THREE.Clock();let pauseUntil=0,stepTime=0,lookAtUntil=0;
  function chooseTarget(now){
   let tries=0,x,z,clear=false;
-  while(tries++<30&&!clear){x=THREE.MathUtils.randFloat(-1.85,1.85);z=THREE.MathUtils.randFloat(-3.15,.68);clear=obstacles.every(o=>Math.hypot(x-o.x,z-o.z)>o.r+.2);}
-  if(clear)destination.set(x,0,z);hasDestination=true;pauseUntil=now+THREE.MathUtils.randFloat(1.0,2.5);
+  // Autonomous roaming stays inside the fenced garden; the open rear gate is
+  // reserved for deliberate journeys into the connected meadow beyond.
+  while(tries++<40&&!clear){x=THREE.MathUtils.randFloat(-1.38,1.38);z=THREE.MathUtils.randFloat(-1.02,.68);clear=obstacles.every(o=>Math.hypot(x-o.x,z-o.z)>o.r+.28);}
+  if(clear)destination.set(x,0,z);
+  hasDestination=true;pauseUntil=now+THREE.MathUtils.randFloat(1.0,2.5);
  }
  chooseTarget(0);
  function avoidObstacles(dx,dz){
@@ -435,7 +438,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
    const dir=avoidObstacles(dx,dz);dx=dir.x;dz=dir.z;
    const desired=Math.atan2(dx,dz);let turn=((desired-root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
    root.rotation.y+=turn*Math.min(1,dt*5.2);
-   const step=Math.min(distance,.56*dt);root.position.x+=dx*step;root.position.z+=dz*step;stepTime+=dt*8.2;
+   // Check the proposed footfall against every rock. Steering alone can
+   // skim an obstacle on a tight turn; reject blocked steps instead of clipping
+   // Danny through solid geometry.
+   const step=Math.min(distance,.56*dt);
+   const nextX=root.position.x+dx*step,nextZ=root.position.z+dz*step;
+   const blocked=obstacles.some(o=>Math.hypot(nextX-o.x,nextZ-o.z)<o.r+.13);
+   if(!blocked){root.position.x=nextX;root.position.z=nextZ;stepTime+=dt*8.2;}
+   else {stepTime+=dt*1.8;}
   }
   const gait=moving?1:0;
   root.position.y=.018+(moving?Math.abs(Math.sin(stepTime*2))*.026:Math.sin(t*1.1)*.005);
@@ -444,6 +454,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
    l.hip.rotation.x=swing;
    l.hip.rotation.z=Math.cos(stepTime+l.phase)*.09*gait;
    l.shin.rotation.x=Math.max(0,Math.sin(stepTime+l.phase+1.0))*.72*gait;
+   l.foot.rotation.x=swing*.38;
   });
   headGroup.rotation.x=Math.sin(t*.9)*.035;
   headGroup.rotation.y=Math.sin(t*.7)*.12+(moving?Math.sin(stepTime*.22)*.025:Math.sin(t*1.4)*.08);
