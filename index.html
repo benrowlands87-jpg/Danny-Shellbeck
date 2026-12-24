@@ -167,25 +167,14 @@ function render(){
  $('activity').textContent=state.activity.name;
  $('detail').textContent=state.activity.detail;
  $('thought').textContent=state.activity.thought;
- const currentThought=state.thoughts[0]||{when:Date.now(),text:state.activity.thought,stage:stageName()};
- $('thought-current').textContent=currentThought.text;
- $('thought-time').textContent=new Date(currentThought.when).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
- $('reflection-stage').textContent=currentThought.stage||stageName();
- $('thought-history').innerHTML=state.thoughts.slice(0,30).map(t=>'<p class="thought-entry"><time>'+new Date(t.when).toLocaleString()+'</time>'+String(t.text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</p>').join('');
- const safeText=v=>String(v??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
- const renderLog=(id,items,empty)=>{$(id).innerHTML=items.length?items.slice(0,30).map(m=>'<p class="thought-entry"><time>'+new Date(m.when||Date.now()).toLocaleString()+'</time>'+safeText(m.text)+'</p>').join(''):'<p class="thought-entry">'+empty+'</p>';};
- renderLog('memories-list',state.memories,'Danny has not formed any recorded memories yet.');
- renderLog('history-list',state.history,'Danny has not been up to anything yet.');
+ const safeText=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const combinedHistory=[
   ...state.history.map(x=>({...x,category:'Action'})),
   ...state.memories.map(x=>({...x,category:'Memory'})),
   ...state.thoughts.map(x=>({...x,category:'Thought'})),
   ...state.needHistory.map(x=>({...x,category:'Need'}))
-].sort((a,b)=>(Number(b.when)||0)-(Number(a.when)||0)).slice(0,120);
+ ].sort((a,b)=>(Number(b.when)||0)-(Number(a.when)||0)).slice(0,120);
  $('history-dropdown').innerHTML=combinedHistory.length?combinedHistory.map(x=>'<p class="thought-entry"><time>'+new Date(x.when||Date.now()).toLocaleString()+' · '+safeText(x.category)+'</time>'+safeText(x.text)+'</p>').join(''):'<p class="thought-entry">Danny has not recorded any experiences yet. His history will appear here as he explores.</p>';
- renderLog('needs-history',state.needHistory,'Danny has not recorded any changes in his needs yet.');
- const needNames={comfort:'Comfort',shelter:'Shelter',storage:'Storage'};
- $('needs-current').innerHTML=Object.keys(needNames).map(k=>'<div class=\"need-meter\"><div class=\"need-line\"><span>'+needNames[k]+'</span><strong>'+Math.round(state.needs[k]||0)+'% urgency</strong></div><div class=\"need-track\"><div class=\"need-fill\" style=\"width:'+Math.max(0,Math.min(100,state.needs[k]||0))+'%\"></div></div></div>').join('');
  const project=state.currentProject;
  if(project){$('project-state').textContent='In progress';$('project-name').textContent=project.name;$('project-detail').textContent=project.reason;$('project-progress').style.width=(project.progress||0)+'%';$('project-meta').textContent='Progress: '+Math.round(project.progress||0)+'% · Danny is working it out as he goes.';}
  else if(state.completedBuilds.length){$('project-state').textContent='Completed';$('project-name').textContent='Latest: '+state.completedBuilds[0];$('project-detail').textContent='Danny has made something useful for himself. He can decide what he needs next.';$('project-progress').style.width='100%';$('project-meta').textContent='Made by Danny · '+state.completedBuilds.length+' completed project'+(state.completedBuilds.length===1?'':'s');}
